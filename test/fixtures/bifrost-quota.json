@@ -1,0 +1,53 @@
+{
+  "_comment": "Synthetic sample following the documented VirtualKeyQuotaResponse schema. Replace with a real capture via: npm run probe:org -- --save test/fixtures/bifrost-quota.live.json",
+  "virtual_key_name": "dev-user",
+  "is_active": true,
+  "budgets": [
+    {
+      "id": "bud-month",
+      "max_limit": 50,
+      "reset_duration": "1M",
+      "last_reset": "2026-12-01T00:00:00Z",
+      "current_usage": 12.5,
+      "config_hash": "x",
+      "created_at": "2026-11-01T00:00:00Z",
+      "updated_at": "2026-12-03T00:00:00Z",
+      "source_type": "virtual_key",
+      "per_model_usage": [
+        { "model": "qwen3-coder-next-nvfp4-gb10", "provider": "openai", "total_requests": 420, "total_tokens": 8200000, "total_cost": 9.1 },
+        { "model": "nvidia/Gemma-4-31B-IT-NVFP4", "provider": "openai", "total_requests": 130, "total_tokens": 2100000, "total_cost": 2.9 },
+        { "model": "GLM-5.3-Flash-EXL3", "provider": "openai", "total_requests": 60, "total_tokens": 300000, "total_cost": 0.5 }
+      ]
+    },
+    {
+      "id": "bud-day",
+      "max_limit": 5,
+      "reset_duration": "1d",
+      "last_reset": "2026-12-03T00:00:00Z",
+      "current_usage": 1.2,
+      "config_hash": "y",
+      "created_at": "2026-11-01T00:00:00Z",
+      "updated_at": "2026-12-03T00:00:00Z",
+      "per_model_usage": []
+    }
+  ],
+  "rate_limit": null,
+  "rate_limits": [
+    {
+      "id": "rl-1",
+      "token_max_limit": 1000000,
+      "token_reset_duration": "1h",
+      "token_current_usage": 250000,
+      "token_last_reset": "2026-12-03T03:00:00Z",
+      "request_max_limit": null,
+      "request_reset_duration": null,
+      "request_current_usage": 12,
+      "request_last_reset": "2026-12-03T03:00:00Z",
+      "config_hash": "z",
+      "created_at": "2026-11-01T00:00:00Z",
+      "updated_at": "2026-12-03T00:00:00Z"
+    }
+  ],
+  "provider_configs": null,
+  "model_configs": []
+}

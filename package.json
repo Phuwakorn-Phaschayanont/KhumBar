@@ -1,0 +1,19 @@
+{
+  "name": "khumbar-claude-monitor",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Real-time Claude Code usage-limit monitor: session and weekly quotas with reset countdowns.",
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "start": "node src/server.js",
+    "test": "node --test \"test/**/*.test.js\"",
+    "demo": "node src/server.js --demo",
+    "probe": "node scripts/probe-usage.js",
+    "probe:org": "node scripts/probe-bifrost.js",
+    "setup": "node scripts/setup.js install",
+    "unsetup": "node scripts/setup.js uninstall"
+  }
+}

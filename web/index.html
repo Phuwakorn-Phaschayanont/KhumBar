@@ -1,0 +1,172 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#1c1917">
+  <title>Claude Monitor</title>
+  <link rel="icon" href="mascot.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <main class="panel" aria-labelledby="title">
+    <header class="top">
+      <button id="mascot" class="mascot" type="button" data-mood="idle" aria-label="Mascot is relaxing. Tap to say hi">
+        <svg viewBox="0 -6 16 14" shape-rendering="crispEdges" aria-hidden="true">
+          <g class="m-critter">
+            <g class="m-upper">
+              <rect class="m-arm m-arm-l" x="0" y="2" width="2" height="2"/>
+              <rect class="m-arm m-arm-r" x="10" y="2" width="2" height="2"/>
+              <rect class="m-body" x="2" y="0" width="8" height="5"/>
+              <g class="m-eyes">
+                <rect x="4" y="1" width="1" height="2"/>
+                <rect x="7" y="1" width="1" height="2"/>
+              </g>
+            </g>
+            <g class="m-legs m-legs-a">
+              <rect x="2" y="5" width="1" height="3"/>
+              <rect x="7" y="5" width="1" height="2"/>
+            </g>
+            <g class="m-legs m-legs-b">
+              <rect x="4" y="5" width="1" height="2"/>
+              <rect x="9" y="5" width="1" height="3"/>
+            </g>
+          </g>
+          <g class="m-glyph m-dots">
+            <rect x="10" y="-2" width="1" height="1"/>
+            <rect x="12" y="-2" width="1" height="1"/>
+            <rect x="14" y="-2" width="1" height="1"/>
+          </g>
+          <g class="m-glyph m-bang">
+            <rect x="13" y="-4" width="1" height="2"/>
+            <rect x="13" y="-1" width="1" height="1"/>
+          </g>
+          <g class="m-glyph m-zzz">
+            <rect x="11" y="-5" width="5" height="1"/>
+            <rect x="14" y="-4" width="1" height="1"/>
+            <rect x="13" y="-3" width="1" height="1"/>
+            <rect x="12" y="-2" width="1" height="1"/>
+            <rect x="11" y="-1" width="5" height="1"/>
+          </g>
+          <g class="m-glyph m-heart">
+            <rect x="11" y="-6" width="2" height="1"/>
+            <rect x="14" y="-6" width="2" height="1"/>
+            <rect x="11" y="-5" width="5" height="1"/>
+            <rect x="12" y="-4" width="3" height="1"/>
+            <rect x="13" y="-3" width="1" height="1"/>
+          </g>
+          <g class="m-glyph m-sweat">
+            <rect x="1" y="-4" width="1" height="1"/>
+            <rect x="0" y="-3" width="3" height="2"/>
+          </g>
+        </svg>
+      </button>
+      <div class="title-block">
+        <h1 id="title" class="title">Claude Monitor</h1>
+        <div id="tabs" class="tabs" role="tablist" aria-label="Usage source" hidden>
+          <button id="tab-claude" class="tab" type="button" role="tab" aria-controls="page-claude" aria-selected="true" data-page="claude">Claude</button>
+          <button id="tab-org" class="tab" type="button" role="tab" aria-controls="page-org" aria-selected="false" tabindex="-1" data-page="org">Org LLM</button>
+        </div>
+      </div>
+      <div class="clock">
+        <time id="clock-time" class="clock-time">--:--</time>
+        <span id="clock-date" class="clock-date"></span>
+      </div>
+    </header>
+
+    <ul class="meta" aria-label="Conditions">
+      <li id="meta-sunrise" hidden>
+        <svg class="icon icon-sun" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2v8"/><path d="m4.93 10.93 1.41 1.41"/><path d="M2 18h2"/><path d="M20 18h2"/><path d="m19.07 10.93-1.41 1.41"/><path d="M22 22H2"/><path d="m8 6 4-4 4 4"/><path d="M16 18a4 4 0 0 0-8 0"/></svg>
+        <span class="sr-only">Sunrise</span><span data-v></span>
+      </li>
+      <li id="meta-sunset" hidden>
+        <svg class="icon icon-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 10V2"/><path d="m4.93 10.93 1.41 1.41"/><path d="M2 18h2"/><path d="M20 18h2"/><path d="m19.07 10.93-1.41 1.41"/><path d="M22 22H2"/><path d="m16 6-4 4-4-4"/><path d="M16 18a4 4 0 0 0-8 0"/></svg>
+        <span class="sr-only">Sunset</span><span data-v></span>
+      </li>
+      <li id="meta-temp" hidden>
+        <svg class="icon icon-temp" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4v10.54a4 4 0 1 1-4 0V4a2 2 0 0 1 4 0Z"/></svg>
+        <span class="sr-only">Temperature</span><span data-v></span>
+      </li>
+      <li id="meta-battery" hidden>
+        <svg class="icon icon-battery" viewBox="0 0 24 24" aria-hidden="true"><rect width="16" height="10" x="2" y="7" rx="2" ry="2"/><line x1="22" x2="22" y1="11" y2="13"/><rect class="battery-fill" x="4" y="9" width="12" height="6" rx="1"/></svg>
+        <span class="sr-only">Battery</span><span data-v></span>
+      </li>
+      <li id="meta-gateway" class="gateway" data-state="unknown" hidden>
+        <span class="gateway-dot" aria-hidden="true"></span>
+        <span data-v>Gateway</span>
+      </li>
+    </ul>
+
+    <div id="pages" class="pages">
+      <section id="page-claude" class="page is-active" role="tabpanel" aria-labelledby="tab-claude" data-page="claude">
+        <h2 class="page-title">Claude</h2>
+        <div id="windows" class="windows" aria-label="Claude usage limits"></div>
+      </section>
+
+      <section id="page-org" class="page" role="tabpanel" aria-labelledby="tab-org" data-page="org">
+        <h2 class="page-title">Org LLM</h2>
+        <article id="org-tokens" class="card card-tokens">
+          <div class="card-head">
+            <p class="pct"><span data-org-today>0</span> <span class="pct-unit">tokens today</span></p>
+            <span class="pill" title="Counted from Claude Code transcripts on this computer">This PC</span>
+          </div>
+          <dl class="periods">
+            <div><dt>5 h</dt><dd data-org-period="last5h">0</dd></div>
+            <div><dt>Week</dt><dd data-org-period="week">0</dd></div>
+            <div><dt>Month</dt><dd data-org-period="month">0</dd></div>
+          </dl>
+          <p class="split" data-org-split></p>
+        </article>
+        <div id="org-windows" class="windows windows-org" aria-label="Org gateway limits"></div>
+        <article class="card card-models">
+          <div class="card-head">
+            <h3 class="card-title">Top models</h3>
+            <span class="pill" data-models-scope>This month</span>
+          </div>
+          <ol id="org-models" class="models"></ol>
+        </article>
+      </section>
+    </div>
+
+    <footer class="bottom">
+      <button id="notify" class="icon-button" type="button" aria-pressed="false" title="Turn on limit alerts">
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>
+        <span class="sr-only" data-label>Turn on limit alerts</span>
+      </button>
+      <p id="activity" class="activity" role="status" aria-live="polite">
+        <span class="activity-mark" aria-hidden="true"></span>
+        <span data-text>Connecting</span>
+      </p>
+      <p id="freshness" class="freshness"></p>
+    </footer>
+  </main>
+
+  <template id="window-card">
+    <article class="card">
+      <div class="card-head">
+        <p class="pct"><span data-pct>0.0</span><span class="pct-unit">%</span></p>
+        <div class="tags">
+          <p class="level" data-level hidden>
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg>
+            <span data-level-text></span>
+          </p>
+          <span class="pill" data-label></span>
+        </div>
+      </div>
+      <div class="bar" role="meter" aria-valuemin="0" aria-valuemax="100">
+        <span class="bar-projected"></span>
+        <span class="bar-current"></span>
+      </div>
+      <div class="card-foot">
+        <p class="reset" data-reset></p>
+        <p class="projection" data-projection hidden>
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
+          <span class="sr-only">On pace for</span><span data-projected></span>
+        </p>
+      </div>
+    </article>
+  </template>
+
+  <script type="module" src="app.js"></script>
+</body>
+</html>

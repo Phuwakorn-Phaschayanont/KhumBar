@@ -1,0 +1,7 @@
+node_modules/
+config.json
+data/
+.playwright-mcp/
+test/fixtures/usage.live.json
+test/fixtures/bifrost-quota.live.json
+.impeccable/hook.cache.json

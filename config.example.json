@@ -1,0 +1,15 @@
+{
+  "host": "127.0.0.1",
+  "port": 4545,
+  "pollSeconds": 60,
+  "alertThresholds": [80, 95],
+  "location": { "latitude": 13.7563, "longitude": 100.5018 },
+  "weather": true,
+  "org": {
+    "enabled": true,
+    "baseUrl": "http://10.2.1.70:8081",
+    "pollSeconds": 60,
+    "modelPattern": "^(?!claude-|<synthetic>)",
+    "settingsFile": null
+  }
+}

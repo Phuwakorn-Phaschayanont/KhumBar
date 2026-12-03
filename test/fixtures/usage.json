@@ -1,0 +1,10 @@
+{
+  "_comment": "Synthetic sample modelled on open-source clients of /api/oauth/usage. Replace with a real capture via: npm run probe -- --save test/fixtures/usage.live.json",
+  "five_hour": { "utilization": 18.0, "resets_at": "2026-05-14T12:20:00.000000+00:00" },
+  "seven_day": { "utilization": 43.0, "resets_at": "2026-05-18T03:00:00.000000+00:00" },
+  "seven_day_oauth_apps": null,
+  "seven_day_opus": null,
+  "seven_day_sonnet": { "utilization": 12.0, "resets_at": "2026-05-18T03:00:00.000000+00:00" },
+  "seven_day_omelette": { "utilization": 0.0, "resets_at": null },
+  "extra_usage": { "is_enabled": false, "monthly_limit": null, "used_credits": null, "utilization": null }
+}
