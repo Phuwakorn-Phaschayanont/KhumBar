@@ -96,6 +96,76 @@ test('org snapshot carries gateway, quota windows and local totals; org windows 
   assert.equal(m.snapshot().org.quota.windows.length, 0);
 });
 
+function localLedger(todayTotal) {
+  const bucket = (total) => ({ total, input: total, output: 0, cacheRead: 0, cacheWrite: 0, requests: 1 });
+  const side = { today: bucket(todayTotal), last5h: bucket(todayTotal), week: bucket(todayTotal), month: bucket(todayTotal), byModel: [] };
+  const starts = [];
+  return {
+    starts,
+    summary: () => ({ org: side, claude: { ...side, byModel: [] }, updatedAt: 1 }),
+    orgTotalSince: (start) => (starts.push(start), todayTotal),
+  };
+}
+
+function makeOrg(now, { todayTotal, dailyTokenLimit, dailyResetMinutes }) {
+  const ledger = localLedger(todayTotal);
+  const m = new Monitor({
+    activity: new ActivityTracker(), alerts: new AlertTracker({ thresholds: [80, 95] }), thresholds: [80, 95],
+    pollMs: 60_000, clock: () => now.t, ledger, orgEnabled: true, orgDailyTokenLimit: dailyTokenLimit, orgDailyResetMinutes: dailyResetMinutes,
+  });
+  m.ledgerStarts = ledger.starts;
+  return m;
+}
+
+test('a self-set daily token limit adds a local window from this PC\'s count, resetting at local midnight', () => {
+  const now = { t: new Date(2026, 11, 8, 12, 0).getTime() };
+  const m = makeOrg(now, { todayTotal: 6_000_000, dailyTokenLimit: 8_000_000 });
+  const seen = [];
+  m.on('alert', (a) => seen.push(a.key));
+  // No gateway limits, and even a failed gateway poll keeps the local window.
+  m.onOrgQuota({ ok: true, at: now.t, quota: { name: 'k', isActive: true, windows: [], perModel: [], spend: null } });
+  m.onOrgQuota({ ok: false, error: 'network', at: now.t });
+  const [w, ...rest] = m.snapshot().org.quota.windows;
+  assert.equal(rest.length, 0);
+  assert.equal(w.source, 'local');
+  assert.equal(w.label, 'This PC / 1d');
+  assert.equal(w.used, 6_000_000);
+  assert.equal(w.limit, 8_000_000);
+  assert.equal(w.utilization, 75);
+  assert.equal(w.resetsAt, new Date(2026, 11, 9).getTime());
+  assert.equal(m.ledgerStarts.at(-1), new Date(2026, 11, 8).getTime());
+  assert.equal(w.approxReset, false);
+  assert.equal(Math.round(w.projected), 150, '75% at noon is on pace for 150%');
+  assert.equal(w.level, 'ok');
+
+  const hot = makeOrg(now, { todayTotal: 8_020_000, dailyTokenLimit: 8_000_000 });
+  hot.on('alert', (a) => seen.push(a.key));
+  hot.onLedgerChanged();
+  assert.equal(hot.snapshot().org.quota.windows[0].level, 'critical');
+  assert.ok(seen.includes('org_local_tokens_1d'));
+});
+
+test('a daily reset time of day moves the window: before 12:04 it started yesterday at 12:04', () => {
+  const now = { t: new Date(2026, 11, 3, 11, 32).getTime() };
+  const m = makeOrg(now, { todayTotal: 1_000, dailyTokenLimit: 8_000_000, dailyResetMinutes: 12 * 60 + 4 });
+  let w = m.snapshot().org.quota.windows[0];
+  assert.equal(w.resetsAt, new Date(2026, 11, 3, 12, 4).getTime());
+  assert.equal(m.ledgerStarts.at(-1), new Date(2026, 11, 2, 12, 4).getTime());
+  assert.equal(w.windowMs, 24 * HOUR);
+
+  now.t = new Date(2026, 11, 3, 12, 30).getTime();
+  w = m.snapshot().org.quota.windows[0];
+  assert.equal(w.resetsAt, new Date(2026, 11, 4, 12, 4).getTime());
+  assert.equal(m.ledgerStarts.at(-1), new Date(2026, 11, 3, 12, 4).getTime());
+});
+
+test('no daily token limit means no local window', () => {
+  const now = { t: new Date(2026, 11, 8, 12, 0).getTime() };
+  for (const limit of [null, 0, undefined]) {
+    assert.equal(makeOrg(now, { todayTotal: 1_000, dailyTokenLimit: limit }).snapshot().org.quota.windows.length, 0);
+  }
+});
+
 test('org snapshot is null when disabled', () => {
   const now = { t: 0 };
   assert.equal(make(now).snapshot().org, null);

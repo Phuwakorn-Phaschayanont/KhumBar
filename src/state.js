@@ -3,11 +3,13 @@
 import { EventEmitter } from 'node:events';
 import { mergeWindows, normalizeStatusline, refreshProjections } from './usage.js';
 import { levelFor } from './alerts.js';
+import { projectUtilization } from './forecast.js';
+import { periodStarts } from './transcripts.js';
 
 const MAX_ALERTS = 10;
 
 export class Monitor extends EventEmitter {
-  constructor({ activity, alerts, thresholds, pollMs, clock = Date.now, ledger = null, orgEnabled = false, orgPollMs = pollMs }) {
+  constructor({ activity, alerts, thresholds, pollMs, clock = Date.now, ledger = null, orgEnabled = false, orgPollMs = pollMs, orgDailyTokenLimit = null, orgDailyResetMinutes = 0 }) {
     super();
     this.activity = activity;
     this.alerts = alerts;
@@ -23,6 +25,8 @@ export class Monitor extends EventEmitter {
     // Org LLM gateway
     this.orgEnabled = orgEnabled;
     this.orgPollMs = orgPollMs;
+    this.orgDailyTokenLimit = orgDailyTokenLimit;
+    this.orgDailyResetMinutes = orgDailyResetMinutes ?? 0;
     this.ledger = ledger;
     this.orgGateway = null;
     this.orgQuota = null;
@@ -94,14 +98,38 @@ export class Monitor extends EventEmitter {
     this.#changed();
   }
 
-  orgWindows() {
+  orgWindows(local = this.ledger?.summary(this.clock())) {
     const now = this.clock();
-    return refreshProjections(this.orgQuota?.windows ?? [], now).map((w) => {
+    const gateway = refreshProjections(this.orgQuota?.windows ?? [], now).map((w) => {
       if (w.resetsAt != null && w.resetsAt <= now) {
         return { ...w, used: 0, utilization: 0, projected: null, rolledOver: true, level: 'ok' };
       }
       return { ...w, level: levelFor(w.utilization, this.thresholds) };
     });
+    const daily = this.#localDailyWindow(now, local);
+    return daily ? [...gateway, daily] : gateway;
+  }
+
+  // A limit the user set themselves (config org.dailyTokenLimit), measured
+  // against this PC's transcript count for a day that starts at
+  // org.dailyResetAt local time. The gateway does not enforce it.
+  #localDailyWindow(now, local) {
+    const limit = this.orgDailyTokenLimit;
+    if (!(limit > 0) || !local || typeof this.ledger?.orgTotalSince !== 'function') return null;
+    const midnight = new Date(periodStarts(now).today);
+    const at = (dayOffset) => new Date(midnight.getFullYear(), midnight.getMonth(), midnight.getDate() + dayOffset, 0, this.orgDailyResetMinutes).getTime();
+    const start = at(0) <= now ? at(0) : at(-1);
+    const resetsAt = at(0) <= now ? at(1) : at(0);
+    const windowMs = resetsAt - start;
+    const used = this.ledger.orgTotalSince(start, now);
+    const utilization = (used / limit) * 100;
+    return {
+      key: 'org_local_tokens_1d', label: 'This PC / 1d', kind: 'tokens', unit: 'tokens',
+      used, limit, utilization, resetsAt, windowMs, approxReset: false,
+      projected: projectUtilization({ utilization, resetsAt, windowMs, now }),
+      source: 'local', fetchedAt: local.updatedAt ?? now,
+      level: levelFor(utilization, this.thresholds),
+    };
   }
 
   #orgSnapshot(now) {
@@ -116,7 +144,7 @@ export class Monitor extends EventEmitter {
         stale: !this.orgStatus.lastSuccessAt || now - this.orgStatus.lastSuccessAt > 3 * this.orgPollMs,
         name: q?.name ?? null,
         isActive: q?.isActive ?? null,
-        windows: this.orgWindows(),
+        windows: this.orgWindows(local),
         perModel: q?.perModel ?? [],
         perModelPeriod: q?.perModelPeriod ?? null,
         spend: q?.spend ?? null,

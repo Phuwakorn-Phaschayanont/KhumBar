@@ -85,7 +85,19 @@ export class TranscriptLedger {
 
   #earliest(now) {
     const s = periodStarts(now);
-    return Math.min(s.week, s.month, s.last5h);
+    // The last 24 h is kept for a daily window that starts at any time of day.
+    return Math.min(s.week, s.month, now - 24 * HOUR);
+  }
+
+  /** Org tokens (all kinds) from start to now, for a window with its own start. */
+  orgTotalSince(start, now = this.clock()) {
+    let total = 0;
+    for (const r of this.records.values()) {
+      if (r.ts >= start && r.ts <= now + 60_000 && this.isOrg(r.model)) {
+        total += r.input + r.output + r.cacheRead + r.cacheWrite;
+      }
+    }
+    return total;
   }
 
   /** @returns {Promise<boolean>} whether any record changed. */

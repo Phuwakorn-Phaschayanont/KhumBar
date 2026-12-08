@@ -178,7 +178,7 @@ function renderWindows(container, windows, emptyTitle, emptyReason) {
     const card = cardFor(container, w.key);
     keep.add(card);
     card.dataset.level = w.level ?? 'ok';
-    if (w.source === 'bifrost') card.dataset.source = 'org';
+    if (w.source === 'bifrost' || w.source === 'local') card.dataset.source = 'org';
     card._window = w;
 
     $('[data-pct]', card).textContent = w.utilization.toFixed(1);

@@ -40,6 +40,8 @@ const monitor = new Monitor({
   ledger,
   orgEnabled: org.enabled,
   orgPollMs,
+  orgDailyTokenLimit: Number(org.dailyTokenLimit) > 0 ? Number(org.dailyTokenLimit) : null,
+  orgDailyResetMinutes: org.dailyResetMinutes,
 });
 const poller = demo
   ? new UsagePoller({ fetchFn: demoFetch, readCredentials: demoCredentials, pollMs })

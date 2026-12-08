@@ -55,7 +55,7 @@ Open http://127.0.0.1:4545. The bell button turns on browser notifications for l
 
 ## Org LLM page (Bifrost gateway)
 
-Projects that set `ANTHROPIC_BASE_URL` to the org gateway (for example `http://10.2.1.70:8081/anthropic`) bypass your Claude subscription, so the Claude page cannot see them. The Org LLM page uses two sources.
+Projects that set `ANTHROPIC_BASE_URL` to the org gateway (for example `http://10.2.1.6:18082/anthropic`) bypass your Claude subscription, so the Claude page cannot see them. The Org LLM page uses two sources.
 
 | On screen | Source |
 |---|---|
@@ -66,6 +66,8 @@ Projects that set `ANTHROPIC_BASE_URL` to the org gateway (for example `http://1
 | Gateway v1.6.1 dot | `GET /health` and `/api/version`. These need no key. |
 
 **Where the key comes from:** env `BIFROST_VK`, otherwise `org.settingsFile`, otherwise the first `~/<project>/.claude/settings*.json` whose `env.ANTHROPIC_BASE_URL` starts with `org.baseUrl`. The monitor reads its `ANTHROPIC_AUTH_TOKEN` (or `ANTHROPIC_API_KEY`) fresh on each poll. The key is never stored, logged, or sent to the browser. It goes only to `org.baseUrl`.
+
+**Your own daily limit:** if your key has no limit on the gateway, set `org.dailyTokenLimit` (for example `8000000`) to get a `This PC / 1d` card. It compares this PC's transcript count since the last reset with your number. The day starts at `org.dailyResetAt`, local `HH:MM` (default `00:00`), so `"12:04"` counts from 12:04 yesterday until 12:04 today. It also triggers the usual 80% and 95% alerts. The gateway does not enforce it.
 
 **Limits of the transcript count:** it only sees Claude Code on this computer. Gateway numbers include every client and machine that uses your key.
 
@@ -83,10 +85,12 @@ Copy `config.example.json` to `config.json`:
   "weather": true,
   "org": {
     "enabled": true,
-    "baseUrl": "http://10.2.1.70:8081",
+    "baseUrl": "http://10.2.1.6:18082",
     "pollSeconds": 60,
     "modelPattern": "^(?!claude-|<synthetic>)",
-    "settingsFile": null
+    "settingsFile": null,
+    "dailyTokenLimit": null,
+    "dailyResetAt": "00:00"
   }
 }
 ```

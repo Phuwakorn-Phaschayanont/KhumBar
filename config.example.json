@@ -7,9 +7,11 @@
   "weather": true,
   "org": {
     "enabled": true,
-    "baseUrl": "http://10.2.1.70:8081",
+    "baseUrl": "http://10.2.1.6:18082",
     "pollSeconds": 60,
     "modelPattern": "^(?!claude-|<synthetic>)",
-    "settingsFile": null
+    "settingsFile": null,
+    "dailyTokenLimit": null,
+    "dailyResetAt": "00:00"
   }
 }

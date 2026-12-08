@@ -54,6 +54,7 @@ export const demoVirtualKey = async () => ({ key: 'demo', source: 'demo' });
 const bucket = (total, output, requests) => ({ total, input: total - output, output, cacheRead: 0, cacheWrite: 0, requests });
 export const demoLedger = {
   async scan() { return false; },
+  orgTotalSince() { return this.summary().org.today.total; },
   summary() {
     return {
       org: {

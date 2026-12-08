@@ -100,6 +100,24 @@ test('ledger skips files untouched since before the earliest period', async () =
   assert.equal(ledger.summary(now).org.month.total, 0);
 });
 
+test('orgTotalSince sums org tokens from any start, and the last 24 h is kept even on the 1st of a Monday', async () => {
+  const root = tmpProjects();
+  const now = new Date(2027, 1, 1, 10, 0).getTime(); // Mon 1 Feb 2027 10:00: week and month both start at 00:00
+  const iso = (t) => new Date(t).toISOString();
+  const f = join(root, 'proj', 'c.jsonl');
+  writeFileSync(f,
+    line('y1', 'qwen3', iso(new Date(2027, 0, 31, 12, 0).getTime()), U(100, 0)) + // Sun 12:00, before a 12:04 start
+    line('y2', 'qwen3', iso(new Date(2027, 0, 31, 13, 0).getTime()), U(200, 0)) + // Sun 13:00
+    line('t1', 'qwen3', iso(now - 1000), U(40, 2)) +
+    line('c1', 'claude-opus-5-5', iso(now - 1000), U(9, 9)));
+  const { utimesSync } = await import('node:fs');
+  utimesSync(f, new Date(now), new Date(now)); // the ledger skips files older than its earliest period
+  const ledger = new TranscriptLedger({ root, clock: () => now });
+  await ledger.scan();
+  assert.equal(ledger.orgTotalSince(new Date(2027, 0, 31, 12, 4).getTime(), now), 242);
+  assert.equal(ledger.orgTotalSince(new Date(2027, 1, 1).getTime(), now), 42);
+});
+
 test('missing root is not an error', async () => {
   const ledger = new TranscriptLedger({ root: join(tmpdir(), 'nope-' + Date.now()) });
   assert.equal(await ledger.scan(), false);
